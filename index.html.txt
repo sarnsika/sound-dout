@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sound-Dout | เกมทายคำศัพท์และดนตรี</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt & Kanit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800;900&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Prompt', 'Kanit', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #2e1065 0%, #17153b 45%, #090a1f 100%);
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Kanit', 'Prompt', sans-serif;
+    }
+
+    /* Animated cosmic musical background */
+    .bg-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .floating-note {
+      position: absolute;
+      opacity: 0.14;
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.5));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(105vh) rotate(0deg) scale(0.9);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.18;
+      }
+      85% {
+        opacity: 0.18;
+      }
+      100% {
+        transform: translateY(-15vh) rotate(25deg) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    /* Glowing logo border matching uploaded image */
+    .logo-badge-glow {
+      box-shadow:
+        0 0 25px rgba(56, 189, 248, 0.45),
+        0 0 50px rgba(168, 85, 247, 0.35),
+        inset 0 0 18px rgba(56, 189, 248, 0.3);
+    }
+
+    /* Category card hover & tap polish */
+    .cat-card {
+      background: linear-gradient(145deg, rgba(49, 27, 110, 0.78), rgba(23, 21, 59, 0.88));
+      border: 1.5px solid rgba(139, 92, 246, 0.35);
+      backdrop-filter: blur(8px);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cat-card:hover {
+      transform: translateY(-3px);
+      border-color: #38bdf8;
+      box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.35);
+    }
+    .cat-card:active {
+      transform: scale(0.97);
+    }
+
+    /* Timer pill styling */
+    .time-pill {
+      transition: all 0.18s ease;
+    }
+    .time-pill.active {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #1e1b4b;
+      border-color: #fef08a;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.6);
+      transform: scale(1.05);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.55);
+      border-radius: 999px;
+    }
+
+    /* Flash Feedback Animations */
+    @keyframes popFlash {
+      0% { transform: scale(0.88); opacity: 0; }
+      30% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popFlash 0.22s ease-out forwards;
+    }
+
+    /* Portrait orientation subtle banner on small screens */
+    @media screen and (max-width: 767px) and (orientation: portrait) {
+      #portrait-hint {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col justify-between">
+
+  <!-- Floating Musical Notes Background -->
+  <div class="bg-particles" id="bg-particles"></div>
+
+  <!-- Portrait Hint Banner (Subtle non-blocking prompt for mobile portrait) -->
+  <div id="portrait-hint" class="hidden fixed top-0 inset-x-0 z-50 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-slate-950 px-3 py-1.5 text-xs font-bold items-center justify-center gap-2 shadow-lg">
+    <svg class="w-4 h-4 animate-spin" style="animation-duration: 3s;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+    </svg>
+    <span>แนะนำให้หมุนโทรศัพท์เป็น <strong>แนวนอน (Landscape)</strong> เพื่อความสนุกเต็มจอ!</span>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 1: HOME / CATEGORY & TIME SELECTION
+  ========================================================= -->
+  <div id="screen-home" class="relative z-10 w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col min-h-screen">
+    
+    <!-- Top Header: Logo + Action Buttons -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-indigo-400/20">
+      <!-- Custom SVG Recreation of Uploaded SOUND-DOUT Logo -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 border-2 border-cyan-300 logo-badge-glow flex items-center justify-center p-1 shrink-0 relative overflow-hidden">
+          <svg viewBox="0 0 140 140" class="w-full h-full">
+            <defs>
+              <linearGradient id="goldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+              <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#67e8f9"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer ring -->
+            <circle cx="70" cy="70" r="56" fill="none" stroke="url(#cyanGrad)" stroke-width="2.5" opacity="0.75"/>
+            <!-- Decorative mini icons -->
+            <text x="14" y="28" fill="#fb923c" font-size="14" font-weight="bold">♪</text>
+            <text x="114" y="28" fill="#38bdf8" font-size="13" font-weight="bold">♫</text>
+            <text x="15" y="122" fill="#f472b6" font-size="13" font-weight="bold">♩</text>
+            <!-- Top treble clef & sound waves -->
+            <text x="63" y="39" fill="url(#goldGrad)" font-size="25" font-weight="bold">𝄞</text>
+            <path d="M84 22 Q91 30 84 38 M90 18 Q99 30 90 42" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M56 24 Q50 30 56 36" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+            <!-- SOUND- text -->
+            <text x="70" y="65" text-anchor="middle" fill="#ffffff" stroke="#1e1b4b" stroke-width="3" paint-order="stroke" font-family="Kanit, sans-serif" font-weight="900" font-size="23" letter-spacing="0.5">SOUND-</text>
+            <!-- D [Stopwatch] ? U T -->
+            <text x="27" y="98" text-anchor="middle" fill="url(#goldGrad)" stroke="#1e1b4b" stroke-width="3" paint-order="stroke" font-family="Kanit, sans-serif" font-weight="900" font-size="31">D</text>
+            <!-- Stopwatch in O -->
+            <circle cx="52" cy="88" r="11" fill="#ffffff" stroke="#f59e0b" stroke-width="3"/>
+            <rect x="49" y="73" width="6" height="3" rx="1" fill="#f59e0b"/>
+            <text x="52" y="91" text-anchor="middle" fill="#0f172a" font-family="Kanit, sans-serif" font-weight="800" font-size="9">03</text>
+            <!-- ? mark -->
+            <text x="72" y="100" text-anchor="middle" fill="url(#goldGrad)" stroke="#1e1b4b" stroke-width="3" paint-order="stroke" font-family="Kanit, sans-serif" font-weight="900" font-size="33">?</text>
+            <!-- U T -->
+            <text x="103" y="98" text-anchor="middle" fill="url(#goldGrad)" stroke="#1e1b4b" stroke-width="3" paint-order="stroke" font-family="Kanit, sans-serif" font-weight="900" font-size="31">UT</text>
+            <!-- Downward curved arrow -->
+            <path d="M119 86 Q128 96 121 110" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="116,108 126,111 119,117" fill="#38bdf8"/>
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-black tracking-wide bg-gradient-to-r from-white via-amber-200 to-cyan-300 bg-clip-text text-transparent">
+              SOUND-DOUT
+            </h1>
+            <span class="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              Edutainment ดนตรี
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-indigo-200/90 mt-0.5">
+            คนถือทาย • เพื่อนช่วยใบ้ • <span class="text-emerald-400 font-semibold">คว่ำจอ = ถูก</span> • <span class="text-orange-400 font-semibold">หงายจอ = ข้าม</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-enable-sensor-home" onclick="activateSensorsFromHome()" class="px-3 py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-500/40 border border-emerald-400/50 text-xs sm:text-sm font-semibold text-emerald-200 flex items-center gap-1.5 transition shadow">
+          <span id="home-sensor-dot">📡</span>
+          <span id="home-sensor-label">เปิดใช้งานเซนเซอร์คว่ำ-หงาย</span>
+        </button>
+        <button onclick="openMediaModal()" class="px-3 py-2 rounded-xl bg-indigo-900/70 hover:bg-indigo-800 border border-indigo-400/40 text-xs sm:text-sm font-semibold text-cyan-200 flex items-center gap-1.5 transition shadow">
+          <span>🖼️🎵</span>
+          <span>จัดการรูป/เสียง</span>
+        </button>
+        <button onclick="openHowToModal()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs sm:text-sm font-semibold text-amber-200 flex items-center gap-1.5 transition shadow">
+          <span>❓</span>
+          <span>กติกาการเล่น</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Timer Selector Bar -->
+    <section class="my-3 bg-indigo-950/70 border border-purple-400/30 rounded-2xl p-2.5 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+      <div class="flex items-center gap-2">
+        <span class="text-lg sm:text-xl">⏱️</span>
+        <span class="font-bold text-sm sm:text-base text-amber-300">เลือกเวลาเล่นต่อรอบ:</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5" id="timer-selector">
+        <button data-time="30" onclick="selectTime(30)" class="time-pill px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-indigo-400/40 bg-indigo-900/60 text-xs sm:text-sm font-bold text-white cursor-pointer">
+          30 วิ
+        </button>
+        <button data-time="60" onclick="selectTime(60)" class="time-pill active px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-indigo-400/40 bg-indigo-900/60 text-xs sm:text-sm font-bold text-white cursor-pointer">
+          60 วิ
+        </button>
+        <button data-time="90" onclick="selectTime(90)" class="time-pill px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-indigo-400/40 bg-indigo-900/60 text-xs sm:text-sm font-bold text-white cursor-pointer">
+          90 วิ
+        </button>
+        <button data-time="120" onclick="selectTime(120)" class="time-pill px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-indigo-400/40 bg-indigo-900/60 text-xs sm:text-sm font-bold text-white cursor-pointer">
+          120 วิ
+        </button>
+        <button data-time="150" onclick="selectTime(150)" class="time-pill px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-xl border border-indigo-400/40 bg-indigo-900/60 text-xs sm:text-sm font-bold text-white cursor-pointer">
+          150 วิ
+        </button>
+      </div>
+    </section>
+
+    <!-- 10 Categories Grid -->
+    <main class="flex-1 flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-display text-base sm:text-lg font-bold text-cyan-200 flex items-center gap-2">
+          <span>🎯 เลือกหมวดหมู่เพื่อเริ่มเกม (10 หมวดหมู่)</span>
+        </h2>
+        <span class="text-xs text-indigo-300 hidden sm:inline">แตะที่หมวดหมู่เพื่อเตรียมความพร้อม</span>
+      </div>
+
+      <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5 pb-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       PRE-GAME READY MODAL (Calibration + Sensor Permission)
+  ========================================================= -->
+  <div id="modal-ready" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-indigo-900 to-slate-900 border-2 border-cyan-400/60 rounded-3xl max-w-xl w-full p-5 sm:p-6 text-center shadow-2xl animate-pop">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold mb-2">
+        <span id="ready-cat-icon">🎵</span>
+        <span id="ready-cat-title">หมวดหมู่</span>
+        <span>•</span>
+        <span id="ready-time-label">60 วินาที</span>
+      </div>
+
+      <h3 class="font-display text-xl sm:text-2xl font-extrabold text-white mb-2">
+        เตรียมตัวให้พร้อม!
+      </h3>
+      <p class="text-xs sm:text-sm text-indigo-200 mb-4 leading-relaxed">
+        ให้ <strong>คนทาย</strong> ถือโทรศัพท์ใน <strong>แนวนอน</strong> หันหน้าจอออกหาเพื่อนๆ<br/>
+        เพื่อนช่วยกันใบ้คำ ห้ามพูดคำตอบตรงๆ!
+      </p>
+
+      <!-- Visual Gesture Guide -->
+      <div class="grid grid-cols-2 gap-3 mb-4 text-left">
+        <div class="bg-emerald-950/80 border border-emerald-400/50 rounded-2xl p-3 flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-xl shrink-0">
+            🔽
+          </div>
+          <div>
+            <div class="font-bold text-emerald-300 text-sm">คว่ำโทรศัพท์ลง</div>
+            <div class="text-xs text-emerald-100/80">ตอบถูก! หน้าจอสีเขียว</div>
+          </div>
+        </div>
+
+        <div class="bg-orange-950/80 border border-orange-400/50 rounded-2xl p-3 flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center text-xl shrink-0">
+            🔼
+          </div>
+          <div>
+            <div class="font-bold text-orange-300 text-sm">หงายโทรศัพท์ขึ้น</div>
+            <div class="text-xs text-orange-100/80">ข้ามคำ! หน้าจอสีส้ม</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sensor-status-msg" class="text-xs text-cyan-300 mb-4 bg-cyan-950/50 border border-cyan-500/30 rounded-xl py-2 px-3">
+        📱 แตะปุ่ม <strong>"เริ่มเกมเลย!"</strong> เพื่ออนุญาตการใช้เซนเซอร์ตรวจจับการคว่ำ-หงายอัตโนมัติ
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="closeReadyModal()" class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm sm:text-base transition">
+          ย้อนกลับ
+        </button>
+        <button onclick="requestSensorsAndStart()" class="flex-1 max-w-xs px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-display font-black text-base sm:text-lg shadow-lg shadow-amber-500/30 transition transform active:scale-95">
+          🚀 เริ่มเกมเลย!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 2: ACTIVE GAMEPLAY (LANDSCAPE OPTIMIZED)
+  ========================================================= -->
+  <div id="screen-game" class="hidden fixed inset-0 z-30 flex flex-col justify-between p-2.5 sm:p-4 bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 overflow-hidden" style="height: 100dvh;">
+    
+    <!-- 3-2-1 Countdown Overlay -->
+    <div id="countdown-overlay" class="hidden fixed inset-0 z-50 bg-indigo-950/95 backdrop-blur-md flex flex-col items-center justify-center">
+      <p class="text-cyan-300 font-bold text-lg sm:text-xl mb-2">วางโทรศัพท์ในแนวนอน เตรียมตัว...</p>
+      <div id="countdown-number" class="font-display text-8xl sm:text-9xl font-black text-amber-400 drop-shadow-[0_0_25px_rgba(251,191,36,0.8)]">
+        3
+      </div>
+    </div>
+
+    <!-- Full-Screen Color Feedback Flash Overlay (GREEN = Correct, ORANGE = Pass) -->
+    <div id="feedback-overlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center text-white transition-colors duration-150">
+      <div id="feedback-icon" class="text-6xl sm:text-8xl mb-2 animate-bounce">✅</div>
+      <div id="feedback-title" class="font-display text-4xl sm:text-6xl font-black tracking-wide drop-shadow-lg">
+        ถูกต้อง! +1
+      </div>
+      <div id="feedback-word" class="text-lg sm:text-2xl font-bold mt-2 opacity-95 px-4 text-center">
+        คำศัพท์
+      </div>
+    </div>
+
+    <!-- Top HUD Bar -->
+    <div class="flex items-center justify-between gap-2 bg-slate-900/75 border border-indigo-400/30 rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 backdrop-blur-sm">
+      <div class="flex items-center gap-2 min-w-0">
+        <button onclick="abortGame()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 border border-rose-400/40 text-rose-200 text-xs font-bold shrink-0">
+          ✕ ออก
+        </button>
+        <span id="game-cat-name" class="font-bold text-xs sm:text-sm text-cyan-300 truncate">
+          หมวดหมู่
+        </span>
+        <!-- Live Sensor Calibration & Status Pill -->
+        <span id="live-sensor-badge" class="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-200 shrink-0">
+          📡 กำลังรอค่าเซนเซอร์...
+        </span>
+      </div>
+
+      <!-- Big Central Countdown Timer -->
+      <div class="flex items-center gap-2 px-4 py-1 rounded-xl bg-indigo-950 border border-amber-400/50 shadow-inner">
+        <span class="text-base sm:text-xl">⏱️</span>
+        <span id="game-timer" class="font-display text-2xl sm:text-3xl font-black text-amber-400 tabular-nums">
+          01:00
+        </span>
+      </div>
+
+      <!-- Live Score Counter -->
+      <div class="flex items-center gap-3 text-xs sm:text-sm font-bold shrink-0">
+        <div class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+          ถูก: <span id="game-score-correct" class="text-base sm:text-lg font-black">0</span>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-orange-500/20 border border-orange-400/40 text-orange-300 hidden sm:block">
+          ข้าม: <span id="game-score-pass" class="text-base sm:text-lg font-black">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Main Word / Media Card -->
+    <div class="flex-1 my-2.5 sm:my-3 flex items-center justify-center min-h-0">
+      <div id="word-card" class="w-full h-full max-w-4xl bg-gradient-to-b from-white/10 to-indigo-900/40 border-2 border-cyan-300/40 rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center text-center shadow-2xl relative overflow-hidden">
+        
+        <!-- Optional Category Instruction Pill (e.g., for Cat 3: ประเภทของเครื่องดนตรี) -->
+        <div id="card-badge" class="hidden mb-2 px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow">
+          ทายประเภทของเครื่องดนตรีนี้!
+        </div>
+
+        <!-- Dynamic Visual Container (SVG Music Symbol OR Composer Portrait) -->
+        <div id="card-visual" class="hidden mb-2 sm:mb-3 flex items-center justify-center"></div>
+
+        <!-- Main Big Prompt Word -->
+        <div id="card-main-text" class="font-display text-3xl sm:text-5xl md:text-6xl font-black text-white leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] px-2 break-words max-w-full">
+          กำลังโหลด...
+        </div>
+
+        <!-- Subtext / Thai Song Lyrics -->
+        <div id="card-sub-text" class="hidden mt-2 sm:mt-3 text-sm sm:text-lg text-amber-200 font-medium bg-slate-950/50 border border-amber-400/30 rounded-2xl px-4 py-2 max-w-2xl leading-relaxed">
+        </div>
+
+        <!-- Play Melody / Custom Audio Button (for Thai Classical Songs) -->
+        <button id="btn-play-audio" onclick="playCurrentSongAudio(event)" class="hidden mt-3 px-4 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 transition active:scale-95">
+          <span>🔊</span>
+          <span id="btn-play-audio-label">ฟังทำนองตัวอย่าง</span>
+        </button>
+
+        <!-- Sensor Tilt Live Indicator Bar -->
+        <div class="absolute bottom-2 inset-x-0 flex justify-center pointer-events-none px-2">
+          <span id="tilt-debug-pill" class="text-[11px] sm:text-xs font-semibold text-cyan-200 bg-slate-950/70 border border-cyan-400/30 px-3 py-0.5 rounded-full">
+            📡 กำลังตรวจสอบเซนเซอร์คว่ำ-หงาย...
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Touch Controls (Backup & Desktop/Tablet Friendly) -->
+    <div class="grid grid-cols-2 gap-3 sm:gap-5 max-w-4xl w-full mx-auto">
+      <button onclick="handleAnswer(true)" class="py-3 sm:py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 active:scale-95 text-white font-display font-black text-base sm:text-xl shadow-lg shadow-emerald-600/30 border-2 border-emerald-300/60 flex items-center justify-center gap-2 transition cursor-pointer">
+        <span>🔽 คว่ำจอ / ตอบถูก (←)</span>
+      </button>
+
+      <button onclick="handleAnswer(false)" class="py-3 sm:py-4 px-4 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 active:scale-95 text-white font-display font-black text-base sm:text-xl shadow-lg shadow-orange-600/30 border-2 border-orange-300/60 flex items-center justify-center gap-2 transition cursor-pointer">
+        <span>🔼 หงายจอ / ข้าม (→)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 3: SUMMARY SCREEN (เมื่อหมดเวลา)
+  ========================================================= -->
+  <div id="screen-summary" class="hidden fixed inset-0 z-40 bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 flex flex-col p-3 sm:p-5 overflow-hidden">
+    <div class="max-w-5xl w-full mx-auto flex flex-col h-full">
+      
+      <!-- Summary Header -->
+      <div class="text-center pb-2 sm:pb-3">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold mb-1">
+          ⏰ หมดเวลา! • <span id="summary-cat-name">หมวดหมู่</span>
+        </div>
+        <h2 class="font-display text-2xl sm:text-4xl font-black text-white">
+          สรุปผลการเล่นรอบนี้
+        </h2>
+        <div class="flex items-center justify-center gap-4 sm:gap-8 mt-2">
+          <div class="px-4 py-1.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold text-sm sm:text-lg">
+            ✅ ตอบถูก: <span id="summary-correct-count" class="font-display text-2xl sm:text-3xl font-black text-emerald-400">0</span> ข้อ
+          </div>
+          <div class="px-4 py-1.5 rounded-2xl bg-orange-500/20 border border-orange-400/50 text-orange-300 font-bold text-sm sm:text-lg">
+            ⏭️ ข้าม: <span id="summary-pass-count" class="font-display text-2xl sm:text-3xl font-black text-orange-400">0</span> ข้อ
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Columns: Correct Words vs Passed Words -->
+      <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 min-h-0 my-2">
+        <!-- Correct List -->
+        <div class="bg-emerald-950/40 border-2 border-emerald-500/40 rounded-3xl p-3 sm:p-4 flex flex-col min-h-0">
+          <h3 class="font-display font-bold text-emerald-300 text-base sm:text-lg pb-2 border-b border-emerald-500/30 flex items-center justify-between">
+            <span>🟢 ข้อที่ตอบถูก</span>
+            <span id="list-correct-badge" class="text-xs bg-emerald-500/30 px-2.5 py-0.5 rounded-full">0 ข้อ</span>
+          </h3>
+          <ul id="summary-correct-list" class="flex-1 overflow-y-auto mt-2 space-y-1.5 pr-1 text-sm sm:text-base">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <!-- Passed List -->
+        <div class="bg-orange-950/40 border-2 border-orange-500/40 rounded-3xl p-3 sm:p-4 flex flex-col min-h-0">
+          <h3 class="font-display font-bold text-orange-300 text-base sm:text-lg pb-2 border-b border-orange-500/30 flex items-center justify-between">
+            <span>🟠 ข้อที่ข้าม</span>
+            <span id="list-pass-badge" class="text-xs bg-orange-500/30 px-2.5 py-0.5 rounded-full">0 ข้อ</span>
+          </h3>
+          <ul id="summary-pass-list" class="flex-1 overflow-y-auto mt-2 space-y-1.5 pr-1 text-sm sm:text-base">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+        <button onclick="playAgainSameCategory()" class="py-3 sm:py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-display font-black text-base sm:text-xl shadow-lg shadow-amber-500/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+          <span>🔄 เล่นอีกครั้ง (หมวดเดิม)</span>
+        </button>
+        <button onclick="backToHome()" class="py-3 sm:py-3.5 px-4 rounded-2xl bg-indigo-800/80 hover:bg-indigo-700 border-2 border-cyan-400/50 text-white font-display font-bold text-base sm:text-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
+          <span>🏠 กลับไปที่หน้าหลัก</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: HOW TO PLAY (กติกาการเล่น)
+  ========================================================= -->
+  <div id="modal-howto" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-indigo-900 to-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-indigo-400/30">
+        <h3 class="font-display text-xl sm:text-2xl font-black text-amber-300">📖 วิธีเล่นเกม Sound-Dout</h3>
+        <button onclick="closeHowToModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <div class="space-y-3 mt-4 text-xs sm:text-sm text-indigo-100 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-indigo-950/70 border border-indigo-400/30">
+          <strong class="text-cyan-300 text-sm sm:text-base">1. แบ่งบทบาทผู้เล่น:</strong>
+          <p class="mt-1">เลือกตัวแทน <strong>คนทาย 1 คน</strong> ถือโทรศัพท์ในแนวนอนหันหน้าจอออกหาเพื่อน (คนทายห้ามแอบดูจอ!) ส่วนเพื่อนๆ ที่เหลือเป็น <strong>คนใบ้</strong></p>
+        </div>
+        <div class="p-3 rounded-2xl bg-indigo-950/70 border border-indigo-400/30">
+          <strong class="text-cyan-300 text-sm sm:text-base">2. เลือกเวลาและหมวดหมู่:</strong>
+          <p class="mt-1">เลือกเวลาต่อรอบได้ตั้งแต่ <strong>30, 60, 90, 120 หรือ 150 วินาที</strong> และเลือกจากคลังความรู้ดนตรีทั้ง 10 หมวดหมู่</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-indigo-950/70 border border-indigo-400/30">
+          <strong class="text-cyan-300 text-sm sm:text-base">3. กติกาการใบ้และการคว่ำ-หงาย:</strong>
+          <ul class="list-disc list-inside mt-1 space-y-1">
+            <li>เพื่อนใบ้ด้วยท่าทาง คำอธิบาย หรือฮัมทำนอง <strong>ห้ามพูดคำที่ปรากฏบนจอ</strong></li>
+            <li><span class="text-emerald-400 font-bold">ถ้าทายถูก:</span> ให้ <strong>คว่ำหน้าจอโทรศัพท์ลง</strong> (จอจะขึ้นสีเขียว +1 แต้ม) แล้วสุ่มคำใหม่ทันที</li>
+            <li><span class="text-orange-400 font-bold">ถ้าอยากข้าม:</span> ให้ <strong>หงายหน้าจอโทรศัพท์ขึ้น</strong> (จอจะขึ้นสีส้ม) แล้วสุ่มคำใหม่ทันที</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-5 text-center">
+        <button onclick="closeHowToModal()" class="px-8 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-base">
+          เข้าใจแล้ว!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: MEDIA CUSTOMIZER (แก้ไข/เพิ่มรูปภาพบุคคลและเสียงเพลง)
+  ========================================================= -->
+  <div id="modal-media" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-indigo-900 to-slate-900 border-2 border-cyan-400/50 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-indigo-400/30">
+        <div>
+          <h3 class="font-display text-lg sm:text-2xl font-black text-cyan-300">🖼️🎵 คลังสื่อ: เพิ่มรูปภาพบุคคล / ไฟล์เสียงเพลง</h3>
+          <p class="text-xs text-indigo-200">อัปโหลดรูปภาพบุคคลสำคัญ (หมวด 6-7) หรือไฟล์เสียงเพลงไทยเดิม (หมวด 4) เก็บไว้ในเครื่องนี้</p>
+        </div>
+        <button onclick="closeMediaModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 my-3">
+        <button onclick="switchMediaTab('cat6')" id="tab-cat6" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs sm:text-sm">
+          หมวด 6: บุคคลดนตรีไทย
+        </button>
+        <button onclick="switchMediaTab('cat7')" id="tab-cat7" class="px-3 py-1.5 rounded-xl bg-indigo-950 text-indigo-200 font-bold text-xs sm:text-sm">
+          หมวด 7: บุคคลดนตรีสากล
+        </button>
+        <button onclick="switchMediaTab('cat4')" id="tab-cat4" class="px-3 py-1.5 rounded-xl bg-indigo-950 text-indigo-200 font-bold text-xs sm:text-sm">
+          หมวด 4: เสียงเพลงไทยเดิม
+        </button>
+      </div>
+
+      <div id="media-list-container" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs sm:text-sm">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="mt-3 pt-3 border-t border-indigo-400/20 flex items-center justify-between">
+        <span id="media-storage-status" class="text-xs text-emerald-300">พร้อมใช้งาน</span>
+        <button onclick="closeMediaModal()" class="px-6 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm">
+          บันทึกและปิด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: GAME ENGINE, DATA, AUDIO & MOTION SENSORS
+  ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. COMPLETE DATABASE FOR ALL 10 CATEGORIES
+    // ---------------------------------------------------------
+    const CATEGORIES = [
+      {
+        id: 'cat1',
+        number: 1,
+        title: 'เครื่องดนตรีไทย',
+        icon: '🪕',
+        desc: 'เครื่องดีด สี ตี เป่า ของไทย',
+        items: [
+          'จะเข้', 'กระจับปี่', 'ซึง', 'พิณ', 'พิณเปี๊ยะ', 'พิณน้ำเต้า', 'ซอด้วง', 'ซออู้',
+          'ซอสามสาย', 'สะล้อ', 'ซอกันตรึม', 'ระนาดเอก', 'ระนาดทุ้ม', 'ระนาดแก้ว', 'กรับ',
+          'เกราะ', 'โปงลาง', 'ระนาดเอกเหล็ก', 'ระนาดทุ้มเหล็ก', 'ฆ้องวงใหญ่', 'ฆ้องวงเล็ก',
+          'ฆ้องมอญ', 'โหม่ง', 'ฉิ่ง', 'ฉาบ', 'จ้องหน่อง', 'ตะโพน', 'กลองทัด', 'กลองแขก',
+          'กลองสองหน้า', 'กลองยาว', 'กลองชาตรี', 'กลองสะบัดชัย', 'กลองมลายู', 'กลองโนรา',
+          'กลองกันตรึม', 'โทน', 'รำมะนา', 'บัณเฑาะว์', 'เปิงมาง', 'ขิม', 'ขลุ่ยเพียงออ',
+          'ขลุ่ยหลิบ', 'ขลุ่ยอู้', 'สังข์', 'ปี่ใน', 'ปี่นอก', 'ปี่กลาง', 'ปี่ชวา', 'ปี่ไฉน',
+          'ปี่มอญ', 'ปี่แน', 'ปี่จุม', 'แคน'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat2',
+        number: 2,
+        title: 'เครื่องดนตรีสากล',
+        icon: '🎻',
+        desc: 'เครื่องสาย ลมไม้ ทองเหลือง กระทบ',
+        items: [
+          'ไวโอลิน', 'วิโอลา', 'เชลโล', 'ดับเบิลเบส', 'ฮาร์ป (พิณฝรั่ง)', 'กีตาร์โปร่ง',
+          'กีตาร์คลาสสิก', 'กีตาร์ไฟฟ้า', 'กีตาร์เบส', 'อูคูเลเล', 'แบนโจ', 'แมนโดลิน', 'ลูท',
+          'ฟลูต', 'พิคโคโล', 'รีคอร์เดอร์', 'โอโบ', 'อิงลิชฮอร์น', 'คลาริเน็ต', 'เบสคลาริเน็ต',
+          'บาสซูน', 'คอนทราบาสซูน', 'แซกโซโฟน', 'แพนฟลูต', 'ทรัมเป็ต', 'คอร์เน็ต',
+          'ฟลูเกิลฮอร์น', 'เฟรนช์ฮอร์น', 'ทรอมโบน', 'ยูโฟเนียม', 'บาริโทน', 'ทูบา', 'ซูซาโฟน',
+          'ทิมปานี', 'ไซโลโฟน', 'มาริมบา', 'ไวบราโฟน', 'กลอกเคนสปีล (ระฆังราว)',
+          'ทิวบูลาร์เบลส์', 'เซเลสตา', 'กลองชุด', 'กลองสแนร์', 'กลองใหญ่', 'กลองทอม',
+          'ฉาบ', 'ไฮแฮท', 'แทมบูรีน', 'กิ๋ง (สามเหลี่ยม)', 'คองกา', 'บองโก', 'คาฮอง',
+          'มาราคัส', 'กรับสเปน', 'คาวเบลล์', 'ฆ้องฝรั่ง'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat3',
+        number: 3,
+        title: 'ประเภทของเครื่องดนตรี',
+        icon: '🏷️',
+        desc: 'ทายประเภท (ดีด/สี/ตี/เป่า/สาย/ลม)',
+        instructionBadge: 'ทาย "ประเภท" ของเครื่องดนตรีนี้!',
+        items: [
+          'จะเข้', 'กีตาร์โปร่ง', 'ซอด้วง', 'ไวโอลิน', 'ระนาดเอก', 'กลองชุด',
+          'ขลุ่ยเพียงออ', 'ฟลูต', 'กระจับปี่', 'เชลโล', 'ฆ้องวงใหญ่', 'แซกโซโฟน',
+          'พิณ', 'อูคูเลเล', 'ซออู้', 'ดับเบิลเบส', 'ตะโพน', 'ทิมปานี',
+          'ปี่ใน', 'ทรัมเป็ต', 'ซึง', 'แบนโจ', 'ซอสามสาย', 'ฉิ่ง', 'คลาริเน็ต'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat4',
+        number: 4,
+        title: 'เพลงไทยเดิม',
+        icon: '🎶',
+        desc: 'ชื่อเพลง + เนื้อร้องและทำนอง',
+        items: [
+          {
+            text: 'ลาวดวงเดือน',
+            lyric: '“โอ้ละหนอดวงเดือนเอย พี่มาเว้ารักเจ้าสาวคำดวง...”',
+            melody: [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25]
+          },
+          {
+            text: 'ค้างคาวกินกล้วย',
+            lyric: '“ชักช้าอยู่ใยเล่าเจ้าค้างคาว บินไปกินกล้วยให้สบายใจ...”',
+            melody: [392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 329.63]
+          },
+          {
+            text: 'ลาวคำหอม',
+            lyric: '“ยามเมื่อลมพัดหวน ลมก็อวลแต่กลิ่นมณฑาทอง...”',
+            melody: [659.25, 587.33, 523.25, 440.00, 523.25, 587.33, 659.25]
+          },
+          { text: 'แขกบรเทศ' },
+          { text: 'ต้นวรเชษฐ์' },
+          {
+            text: 'เขมรไทรโยค',
+            lyric: '“บรรยายความตามไท้เสด็จยาตร์ ยังไทรโยคประพาสพนาสัณฑ์...”',
+            melody: [440.00, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33]
+          },
+          { text: 'ลาวเจริญศรี' },
+          { text: 'พม่าเห่' },
+          { text: 'พม่าแปลง' },
+          { text: 'สารถี' },
+          { text: 'ลาวแพน' },
+          { text: 'สุดสงวน' },
+          {
+            text: 'บุหลันลอยเลื่อน',
+            lyric: '“บุหลันลอยเลื่อนเคลื่อนคล้อย แสงจันทร์ส่องสกาวพราวฟ้า...”',
+            melody: [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25]
+          },
+          { text: 'มหาฤกษ์' },
+          { text: 'มหาชัย' },
+          {
+            text: 'ราตรีประดับดาว',
+            lyric: '“วันนี้แสนสุดยินดี พระจันทร์วันเพ็ญขอเชิญมาชม...”',
+            melody: [587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33]
+          },
+          { text: 'แสนคำนึง' },
+          { text: 'แขกมอญบางขุนพรหม' },
+          { text: 'เขมรพวง' },
+          {
+            text: 'ลาวเสี่ยงเทียน',
+            lyric: '“ธูปเทียนทองสองมือข้านี้ จะขอตั้งจิตอธิษฐาน...”',
+            melody: [440.00, 493.88, 587.33, 659.25, 587.33, 493.88, 440.00]
+          },
+          { text: 'เต่ากินผักบุ้ง' },
+          { text: 'สร้อยสนตัด' },
+          {
+            text: 'นกขมิ้น',
+            lyric: '“ค่ำแล้วจะนอนไหน เอยเจ้านกขมิ้นเหลืองอ่อน...”',
+            melody: [659.25, 587.33, 523.25, 392.00, 440.00, 523.25, 587.33]
+          },
+          { text: 'คลื่นกระทบฝั่ง' },
+          { text: 'แขกเชิญเจ้า' },
+          { text: 'ลาวดำเนินทราย' },
+          { text: 'พญาโศก' },
+          { text: 'ทยอยใน' },
+          { text: 'เขมรไล่ควาย' },
+          { text: 'กราวใน' }
+        ]
+      },
+      {
+        id: 'cat5',
+        number: 5,
+        title: 'สัญลักษณ์ทางดนตรี',
+        icon: '🎼',
+        desc: 'สัญลักษณ์ดนตรีไทยและสากล',
+        items: [
+          { text: 'กุญแจซอล', symbolType: 'treble' },
+          { text: 'กุญแจฟา', symbolType: 'bass' },
+          { text: 'กุญแจโด', symbolType: 'alto' },
+          { text: 'บรรทัดห้าเส้น', symbolType: 'staff' },
+          { text: 'ห้องเพลง', symbolType: 'measure' },
+          { text: 'เส้นกั้นห้อง', symbolType: 'barline' },
+          { text: 'เส้นกั้นห้องคู่', symbolType: 'doublebar' },
+          { text: 'เส้นจบเพลง', symbolType: 'endbar' },
+          { text: 'โน้ตตัวกลม', symbolType: 'whole' },
+          { text: 'โน้ตตัวขาว', symbolType: 'half' },
+          { text: 'โน้ตตัวดำ', symbolType: 'quarter' },
+          { text: 'โน้ตเขบ็ตหนึ่งชั้น', symbolType: 'eighth' },
+          { text: 'โน้ตเขบ็ตสองชั้น', symbolType: 'sixteenth' },
+          { text: 'ตัวหยุดตัวกลม', symbolType: 'rest_whole' },
+          { text: 'ตัวหยุดตัวขาว', symbolType: 'rest_half' },
+          { text: 'ตัวหยุดตัวดำ', symbolType: 'rest_quarter' },
+          { text: 'ตัวหยุดเขบ็ตหนึ่งชั้น', symbolType: 'rest_eighth' },
+          { text: 'เครื่องหมายชาร์ป', symbolType: 'sharp' },
+          { text: 'เครื่องหมายแฟลต', symbolType: 'flat' },
+          { text: 'เครื่องหมายเนเชอรัล', symbolType: 'natural' },
+          { text: 'เครื่องหมายดับเบิลชาร์ป', symbolType: 'doublesharp' },
+          { text: 'เครื่องหมายดับเบิลแฟลต', symbolType: 'doubleflat' },
+          { text: 'จุดประหลังตัวโน้ต', symbolType: 'dotted' },
+          { text: 'เส้นโยงเสียง', symbolType: 'tie' },
+          { text: 'เส้นเชื่อมเสียง', symbolType: 'slur' },
+          { text: 'เครื่องหมายย้อนต้น', symbolType: 'repeat' },
+          { text: 'เครื่องหมายหยุดพักชั่วคราว', symbolType: 'fermata' },
+          { text: 'เครื่องหมายเน้นเสียง', symbolType: 'accent' },
+          { text: 'เครื่องหมายสตัคคาโต', symbolType: 'staccato' },
+          { text: 'เครื่องหมายดังค่อย', symbolType: 'dynamic' },
+          { text: 'เครื่องหมายเบาลง', symbolType: 'dim' },
+          { text: 'เครื่องหมายดังขึ้น', symbolType: 'cresc' },
+          { text: 'เครื่องหมายกำหนดจังหวะ', symbolType: 'timesig' },
+          { text: 'เครื่องหมายกำหนดกุญแจเสียง', symbolType: 'keysig' },
+          { text: 'เครื่องหมายจังหวะฉิ่ง', symbolType: 'ching' },
+          { text: 'เครื่องหมายจังหวะฉับ', symbolType: 'chap' },
+          { text: 'ขีดแทนเสียงว่าง', symbolType: 'thai_dash' },
+          { text: 'วงกลมแทนเสียงโปร่ง', symbolType: 'thai_circle' },
+          { text: 'จุดบนตัวโน้ตแสดงเสียงสูง', symbolType: 'thai_highdot' },
+          { text: 'จุดล่างตัวโน้ตแสดงเสียงต่ำ', symbolType: 'thai_lowdot' },
+          { text: 'เส้นใต้ตัวโน้ตแสดงเสียงสั้น', symbolType: 'thai_short' },
+          { text: 'ขีดเชื่อมโน้ตสะบัด', symbolType: 'thai_sabat_line' },
+          { text: 'เครื่องหมายรัว', symbolType: 'thai_rua' },
+          { text: 'เครื่องหมายกรอเสียง', symbolType: 'thai_kro' },
+          { text: 'เครื่องหมายครั่นเสียง', symbolType: 'thai_kran' },
+          { text: 'เครื่องหมายสะบัด', symbolType: 'thai_sabat' },
+          { text: 'เครื่องหมายขยี้', symbolType: 'thai_khayi' },
+          { text: 'เครื่องหมายเอื้อน', symbolType: 'thai_uean' },
+          { text: 'เครื่องหมายย้อนกลับ', symbolType: 'thai_repeat' },
+          { text: 'เครื่องหมายจบเพลง', symbolType: 'thai_end' }
+        ]
+      },
+      {
+        id: 'cat6',
+        number: 6,
+        title: 'บุคคลสำคัญของดนตรีไทย',
+        icon: '👑',
+        desc: 'พระมหากษัตริย์และบรมครูดนตรีไทย',
+        isPerson: true,
+        items: [
+          'พระบาทสมเด็จพระพุทธเลิศหล้านภาลัย (รัชกาลที่ 2)',
+          'พระบาทสมเด็จพระปกเกล้าเจ้าอยู่หัว (รัชกาลที่ 7)',
+          'สมเด็จพระเจ้าบรมวงศ์เธอ เจ้าฟ้าบริพัตรสุขุมพันธุ์ กรมพระนครสวรรค์วรพินิต',
+          'พระเจ้าบรมวงศ์เธอ พระองค์เจ้าเพ็ญพัฒนพงศ์ กรมหมื่นพิไชยมหินทโรดม',
+          'พลตรี หลวงวิจิตรวาทการ',
+          'พระประดิษฐไพเราะ (มี ดุริยางกูร)',
+          'หลวงประดิษฐไพเราะ (ศร ศิลปบรรเลง)',
+          'พระยาเสนาะดุริยางค์ (แช่ม สุนทรวาทิน)',
+          'จางวางทั่ว พาทยโกศล',
+          'ครูมนตรี ตราโมท',
+          'พระเจนดุริยางค์ (ปิติ วาทยะกร)',
+          'พระเพลงไพเราะ (โสม สุวาทิต)',
+          'หลวงเสียงเสนาะกรรณ (พัน มุกตวาภัย)',
+          'หลวงบำรุงจิตเจริญ (ธูป สาตวิลัย)',
+          'ครูท้วม ประสิทธิกุล',
+          'ครูเจริญใจ สุนทรวาทิน',
+          'ครูบุญยงค์ เกตุคง',
+          'ครูบุญยัง เกตุคง',
+          'ครูแจ้ง คล้ายสีทอง',
+          'ครูสมาน ทองสุโชติ'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat7',
+        number: 7,
+        title: 'บุคคลสำคัญของดนตรีสากล',
+        icon: '🎼',
+        desc: 'คีตกวีเอกระดับโลก',
+        isPerson: true,
+        items: [
+          'โยฮันน์ เซบาสเตียน บาค',
+          'โวล์ฟกัง อะมาเดอุส โมซาร์ท',
+          'ลุดวิก ฟาน เบโทเฟน',
+          'อันโตนีโอ วีวัลดี',
+          'จอร์จ ฟริดริก แฮนเดล',
+          'โยเซฟ ไฮเดิน',
+          'เฟรเดริก โชแปง',
+          'ฟรันทซ์ ชูเบิร์ต',
+          'ฟรันทซ์ ลิซท์',
+          'ปิออตร์ อิลิช ไชคอฟสกี',
+          'โยฮันเนส บราห์มส์',
+          'ริชชาร์ท วากเนอร์',
+          'จูเซปเป แวร์ดี',
+          'จาโกโม ปุชชีนี',
+          'โกลด เดอบูว์ซี',
+          'มอริส ราแวล',
+          'อิกอร์ สตราวินสกี',
+          'เซอร์เกย์ รัคมานินอฟ',
+          'โยฮันน์ ชเตราส์ ที่ 2',
+          'จอร์จ เกิร์ชวิน'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat8',
+        number: 8,
+        title: 'ศัพท์สังคีต',
+        icon: '🎭',
+        desc: 'คำศัพท์ทางดนตรีไทยและเทคนิคการบรรเลง',
+        items: [
+          'กรอ', 'เก็บ', 'จังหวะ', 'ตับ', 'เถา', 'ทาง', 'ทำนอง', 'เนื้อ', 'เพี้ยน',
+          'ลูกล้อ', 'ลูกขัด', 'สะบัด', 'ขยี้', 'รัว', 'ท่อน', 'หน้าทับ', 'เอื้อน',
+          'สวม', 'คลอ', 'เท่า', 'เหลื่อม', 'ลูกหมด', 'ร้อง', 'เพลง', 'ทอด', 'ส่ง',
+          'ลักจังหวะ', 'รับ', 'ตัว', 'เดี่ยว', 'กวาด', 'เคล้า', 'ครวญ'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat9',
+        number: 9,
+        title: 'วงดนตรีไทย',
+        icon: '🥁',
+        desc: 'วงปี่พาทย์ เครื่องสาย มโหรี และพื้นบ้าน',
+        items: [
+          'วงปี่พาทย์ไม้แข็ง', 'วงปี่พาทย์ไม้นวม', 'วงปี่พาทย์เครื่องห้า',
+          'วงปี่พาทย์เครื่องคู่', 'วงปี่พาทย์เครื่องใหญ่', 'วงปี่พาทย์เสภา',
+          'วงปี่พาทย์นางหงส์', 'วงปี่พาทย์มอญ', 'วงปี่พาทย์ดึกดำบรรพ์',
+          'วงปี่พาทย์ชาตรี', 'วงเครื่องสายเครื่องเดี่ยว', 'วงเครื่องสายเครื่องคู่',
+          'วงเครื่องสายผสม', 'วงเครื่องสายปี่ชวา', 'วงมโหรีเครื่องเดี่ยว',
+          'วงมโหรีเครื่องคู่', 'วงมโหรีเครื่องใหญ่', 'วงกลองยาว', 'วงแตรวง',
+          'วงอังกะลุง', 'วงสะล้อ ซอ ซึง', 'วงปี่จุม', 'วงกลองสะบัดชัย',
+          'วงตึ่งโนง', 'วงโปงลาง', 'วงพิณแคน', 'วงกันตรึม', 'วงมโหรีอีสานใต้',
+          'วงกาหลอ', 'วงโนรา', 'วงหนังตะลุง', 'วงรองเง็ง'
+        ].map(text => ({ text }))
+      },
+      {
+        id: 'cat10',
+        number: 10,
+        title: 'วงดนตรีสากล',
+        icon: '🎺',
+        desc: 'แชมเบอร์ ออร์เคสตรา แบนด์ และวงประสานเสียง',
+        items: [
+          'วงโซโล (เดี่ยว)', 'วงดูโอ (คู่)', 'วงทรีโอ (สามคน)', 'วงควอเต็ต (สี่คน)',
+          'วงสตริงควอเต็ต', 'วงควินเต็ต (ห้าคน)', 'วงวูดวินด์ควินเต็ต',
+          'วงบราสควินเต็ต', 'วงเซกซ์เต็ต (หกคน)', 'วงเซปเต็ต (เจ็ดคน)',
+          'วงออกเต็ต (แปดคน)', 'วงโนเน็ต (เก้าคน)', 'วงแชมเบอร์ออร์เคสตรา',
+          'วงสตริงออร์เคสตรา', 'วงซิมโฟนีออร์เคสตรา', 'วงฟิลฮาร์โมนิกออร์เคสตรา',
+          'วงคอนเสิร์ตแบนด์', 'วงซิมโฟนิกแบนด์', 'วงโยธวาทิต (มาร์ชชิงแบนด์)',
+          'วงแตรวง (บราสแบนด์)', 'วงดรัมแอนด์บิวเกิลคอร์ป', 'วงแจ๊สแบนด์',
+          'วงบิ๊กแบนด์', 'วงคอมโบ', 'วงสตริงคอมโบ', 'วงร็อกแบนด์',
+          'วงป๊อปแบนด์', 'วงอะคูสติก', 'วงประสานเสียง (ไควเออร์)'
+        ].map(text => ({ text }))
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // 2. CUSTOM MEDIA STORAGE (localStorage for Photos & Audio)
+    // ---------------------------------------------------------
+    let customMedia = { images: {}, audio: {} };
+    try {
+      const saved = localStorage.getItem('sound_dout_media_v1');
+      if (saved) customMedia = JSON.parse(saved);
+    } catch (e) {
+      console.warn('Storage read skipped:', e);
+    }
+
+    function saveCustomMedia() {
+      try {
+        localStorage.setItem('sound_dout_media_v1', JSON.stringify(customMedia));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. SVG GENERATOR FOR MUSICAL SYMBOLS (CATEGORY 5)
+    // ---------------------------------------------------------
+    function renderSymbolSVG(type) {
+      const staffLines = `
+        <line x1="15" y1="22" x2="145" y2="22" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="15" y1="32" x2="145" y2="32" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="15" y1="42" x2="145" y2="42" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="15" y1="52" x2="145" y2="52" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="15" y1="62" x2="145" y2="62" stroke="#94a3b8" stroke-width="1.5"/>
+      `;
+      const wrap = (inner, showStaff = false) => `
+        <div class="w-36 h-20 sm:w-44 sm:h-24 rounded-2xl bg-white/95 border-2 border-cyan-400 shadow-inner flex items-center justify-center p-1">
+          <svg viewBox="0 0 160 84" class="w-full h-full">
+            ${showStaff ? staffLines : ''}
+            ${inner}
+          </svg>
+        </div>
+      `;
+
+      switch (type) {
+        case 'treble': return wrap(`<text x="80" y="62" text-anchor="middle" fill="#0f172a" font-size="64">𝄞</text>`, true);
+        case 'bass': return wrap(`<text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="54">𝄢</text>`, true);
+        case 'alto': return wrap(`<text x="80" y="58" text-anchor="middle" fill="#0f172a" font-size="54">𝄡</text>`, true);
+        case 'staff': return wrap(``, true);
+        case 'measure': return wrap(`
+          <line x1="40" y1="22" x2="40" y2="62" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="120" y1="22" x2="120" y2="62" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M44 14 L116 14" stroke="#d97706" stroke-width="2.5"/>
+          <text x="80" y="46" text-anchor="middle" fill="#d97706" font-size="13" font-weight="bold">1 ห้อง</text>
+        `, true);
+        case 'barline': return wrap(`<line x1="80" y1="20" x2="80" y2="64" stroke="#0f172a" stroke-width="3.5"/>`, true);
+        case 'doublebar': return wrap(`
+          <line x1="75" y1="20" x2="75" y2="64" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="84" y1="20" x2="84" y2="64" stroke="#0f172a" stroke-width="2.5"/>
+        `, true);
+        case 'endbar': return wrap(`
+          <line x1="74" y1="20" x2="74" y2="64" stroke="#0f172a" stroke-width="2"/>
+          <line x1="83" y1="20" x2="83" y2="64" stroke="#0f172a" stroke-width="6"/>
+        `, true);
+        case 'whole': return wrap(`<ellipse cx="80" cy="42" rx="11" ry="7.5" fill="none" stroke="#0f172a" stroke-width="3.5"/>`, true);
+        case 'half': return wrap(`
+          <ellipse cx="75" cy="50" rx="10" ry="7" fill="none" stroke="#0f172a" stroke-width="3"/>
+          <line x1="84" y1="50" x2="84" y2="16" stroke="#0f172a" stroke-width="3"/>
+        `, true);
+        case 'quarter': return wrap(`
+          <ellipse cx="75" cy="50" rx="10" ry="7" fill="#0f172a"/>
+          <line x1="84" y1="50" x2="84" y2="16" stroke="#0f172a" stroke-width="3"/>
+        `, true);
+        case 'eighth': return wrap(`
+          <ellipse cx="73" cy="52" rx="9.5" ry="6.5" fill="#0f172a"/>
+          <line x1="82" y1="52" x2="82" y2="16" stroke="#0f172a" stroke-width="3"/>
+          <path d="M82 16 Q98 25 94 40" fill="none" stroke="#0f172a" stroke-width="3"/>
+        `, true);
+        case 'sixteenth': return wrap(`
+          <ellipse cx="73" cy="52" rx="9.5" ry="6.5" fill="#0f172a"/>
+          <line x1="82" y1="52" x2="82" y2="14" stroke="#0f172a" stroke-width="3"/>
+          <path d="M82 14 Q98 22 94 34 M82 23 Q98 31 94 43" fill="none" stroke="#0f172a" stroke-width="2.8"/>
+        `, true);
+        case 'rest_whole': return wrap(`<rect x="68" y="32" width="24" height="8" fill="#0f172a"/>`, true);
+        case 'rest_half': return wrap(`<rect x="68" y="34" width="24" height="8" fill="#0f172a"/>`, true);
+        case 'rest_quarter': return wrap(`<text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="48">𝄽</text>`, true);
+        case 'rest_eighth': return wrap(`<text x="80" y="54" text-anchor="middle" fill="#0f172a" font-size="44">𝄾</text>`, true);
+        case 'sharp': return wrap(`<text x="80" y="58" text-anchor="middle" fill="#0f172a" font-size="54" font-weight="bold">♯</text>`);
+        case 'flat': return wrap(`<text x="80" y="58" text-anchor="middle" fill="#0f172a" font-size="54" font-weight="bold">♭</text>`);
+        case 'natural': return wrap(`<text x="80" y="58" text-anchor="middle" fill="#0f172a" font-size="54" font-weight="bold">♮</text>`);
+        case 'doublesharp': return wrap(`<text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="48" font-weight="bold">𝄪</text>`);
+        case 'doubleflat': return wrap(`<text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="48" font-weight="bold">𝄫</text>`);
+        case 'dotted': return wrap(`
+          <ellipse cx="70" cy="48" rx="9" ry="6.5" fill="#0f172a"/>
+          <line x1="78" y1="48" x2="78" y2="16" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="90" cy="48" r="4" fill="#d97706"/>
+        `, true);
+        case 'tie': return wrap(`
+          <ellipse cx="52" cy="46" rx="8" ry="5.5" fill="#0f172a"/>
+          <ellipse cx="108" cy="46" rx="8" ry="5.5" fill="#0f172a"/>
+          <path d="M54 55 Q80 72 106 55" fill="none" stroke="#d97706" stroke-width="3"/>
+        `, true);
+        case 'slur': return wrap(`
+          <ellipse cx="45" cy="52" rx="7" ry="5" fill="#0f172a"/>
+          <ellipse cx="80" cy="42" rx="7" ry="5" fill="#0f172a"/>
+          <ellipse cx="115" cy="34" rx="7" ry="5" fill="#0f172a"/>
+          <path d="M44 26 Q80 8 116 20" fill="none" stroke="#0284c7" stroke-width="3"/>
+        `, true);
+        case 'repeat': return wrap(`
+          <line x1="88" y1="20" x2="88" y2="64" stroke="#0f172a" stroke-width="2"/>
+          <line x1="96" y1="20" x2="96" y2="64" stroke="#0f172a" stroke-width="5"/>
+          <circle cx="78" cy="37" r="3.5" fill="#0f172a"/>
+          <circle cx="78" cy="47" r="3.5" fill="#0f172a"/>
+        `, true);
+        case 'fermata': return wrap(`<text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="52">𝄐</text>`);
+        case 'accent': return wrap(`<path d="M58 32 L102 42 L58 52" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>`);
+        case 'staccato': return wrap(`
+          <ellipse cx="80" cy="40" rx="9" ry="6.5" fill="#0f172a"/>
+          <circle cx="80" cy="56" r="4" fill="#d97706"/>
+        `, true);
+        case 'dynamic': return wrap(`<text x="80" y="54" text-anchor="middle" fill="#0f172a" font-family="serif" font-style="italic" font-weight="bold" font-size="38">p  /  f</text>`);
+        case 'dim': return wrap(`<path d="M35 30 L125 42 L35 54" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`);
+        case 'cresc': return wrap(`<path d="M125 30 L35 42 L125 54" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`);
+        case 'timesig': return wrap(`
+          <text x="80" y="40" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="24">4</text>
+          <text x="80" y="60" text-anchor="middle" fill="#0f172a" font-weight="900" font-size="24">4</text>
+        `, true);
+        case 'keysig': return wrap(`
+          <text x="68" y="34" fill="#0f172a" font-size="26" font-weight="bold">♯</text>
+          <text x="84" y="46" fill="#0f172a" font-size="26" font-weight="bold">♯</text>
+        `, true);
+        case 'ching': return wrap(`<circle cx="80" cy="42" r="16" fill="none" stroke="#0f172a" stroke-width="4"/>`);
+        case 'chap': return wrap(`<path d="M62 28 L98 28 L98 56 L62 56" fill="none" stroke="#0f172a" stroke-width="4"/><line x1="65" y1="28" x2="95" y2="56" stroke="#0f172a" stroke-width="4"/>`);
+        case 'thai_dash': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="36" font-weight="900">- - - ด</text>`);
+        case 'thai_circle': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="34" font-weight="900">○ ○ ○ ซ</text>`);
+        case 'thai_highdot': return wrap(`
+          <circle cx="80" cy="22" r="4" fill="#d97706"/>
+          <text x="80" y="56" text-anchor="middle" fill="#0f172a" font-size="34" font-weight="900">ดํ</text>
+        `);
+        case 'thai_lowdot': return wrap(`
+          <text x="80" y="48" text-anchor="middle" fill="#0f172a" font-size="34" font-weight="900">ดฺ</text>
+          <circle cx="80" cy="62" r="4" fill="#d97706"/>
+        `);
+        case 'thai_short': return wrap(`
+          <text x="80" y="48" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">ด ร ม ฟ</text>
+          <line x1="42" y1="58" x2="118" y2="58" stroke="#d97706" stroke-width="4"/>
+        `);
+        case 'thai_sabat_line': return wrap(`
+          <text x="80" y="50" text-anchor="middle" fill="#0f172a" font-size="30" font-weight="900">ดรมฟ</text>
+          <line x1="45" y1="58" x2="115" y2="58" stroke="#0284c7" stroke-width="3.5"/>
+          <line x1="45" y1="64" x2="115" y2="64" stroke="#0284c7" stroke-width="3.5"/>
+        `);
+        case 'thai_rua': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="30" font-weight="900">ดรรรรร</text>`);
+        case 'thai_kro': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">ซ~~~~</text>`);
+        case 'thai_kran': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">ล๊ / ซ๊</text>`);
+        case 'thai_sabat': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900">ดรมซ</text>`);
+        case 'thai_khayi': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="28" font-weight="900">ดด รร มม</text>`);
+        case 'thai_uean': return wrap(`<text x="80" y="52" text-anchor="middle" fill="#0f172a" font-size="30" font-weight="900">เออ...เอิง...เอย</text>`);
+        case 'thai_repeat': return wrap(`<text x="80" y="54" text-anchor="middle" fill="#0f172a" font-size="38" font-weight="900">||:  :||</text>`);
+        case 'thai_end': return wrap(`<text x="80" y="54" text-anchor="middle" fill="#0f172a" font-size="34" font-weight="900">จบ ||</text>`);
+        default: return '';
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. WEB AUDIO API SOUND EFFECTS & MELODY SYNTHESIZER
+    // ---------------------------------------------------------
+    let audioCtx = null;
+    let activeAudioElement = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.18, type = 'sine', delay = 0) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function sfxBeep(high = false) {
+      playTone(high ? 880 : 523.25, 0.16, 'triangle', 0);
+    }
+
+    function sfxCorrect() {
+      playTone(587.33, 0.12, 'sine', 0);
+      playTone(880.00, 0.24, 'sine', 0.09);
+    }
+
+    function sfxPass() {
+      playTone(349.23, 0.14, 'sawtooth', 0);
+      playTone(261.63, 0.22, 'sawtooth', 0.1);
+    }
+
+    function sfxTimeUp() {
+      playTone(523.25, 0.15, 'triangle', 0);
+      playTone(392.00, 0.15, 'triangle', 0.16);
+      playTone(329.63, 0.35, 'triangle', 0.32);
+    }
+
+    function playCurrentSongAudio(e) {
+      if (e) e.stopPropagation();
+      if (!currentItem) return;
+
+      if (activeAudioElement) {
+        activeAudioElement.pause();
+        activeAudioElement.currentTime = 0;
+      }
+
+      const customSrc = customMedia.audio[currentItem.text];
+      if (customSrc) {
+        activeAudioElement = new Audio(customSrc);
+        activeAudioElement.play().catch(() => {});
+        return;
+      }
+
+      if (currentItem.melody && Array.isArray(currentItem.melody)) {
+        currentItem.melody.forEach((freq, idx) => {
+          playTone(freq, 0.28, 'triangle', idx * 0.26);
+        });
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. GAME STATE & FLOW MANAGEMENT
+    // ---------------------------------------------------------
+    let selectedTime = 60;
+    let selectedCategory = null;
+    let deck = [];
+    let currentItem = null;
+    let correctWords = [];
+    let passedWords = [];
+    let remainingSeconds = 60;
+    let timerInterval = null;
+    let isRoundActive = false;
+    let isTransitioning = false;
+
+    let sensorEnabled = false;
+    let sensorDataReceived = false;
+    let waitingNeutral = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initFloatingNotes();
+      renderCategories();
+      setupPassiveSensorCheck();
+      setupNotebookKeyboardControls();
+    });
+
+    function setupNotebookKeyboardControls() {
+      window.addEventListener('keydown', (e) => {
+        if (!isRoundActive || isTransitioning) return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleAnswer(true);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleAnswer(false);
+        }
+      });
+    }
+
+    function setupPassiveSensorCheck() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
+        window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+      }
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+        window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+      }
+    }
+
+    async function activateSensorsFromHome() {
+      getAudioCtx();
+      const granted = await requestAllMotionPermissions();
+      const labelEl = document.getElementById('home-sensor-label');
+      const dotEl = document.getElementById('home-sensor-dot');
+      if (granted) {
+        dotEl.textContent = '✅';
+        labelEl.textContent = 'เซนเซอร์พร้อมใช้งานแล้ว!';
+        sfxCorrect();
+      } else {
+        dotEl.textContent = '⚠️';
+        labelEl.textContent = 'ไม่พบเซนเซอร์ (ใช้ปุ่มบนจอแทนได้)';
+      }
+    }
+
+    async function requestAllMotionPermissions() {
+      let motionGranted = false;
+      let orientGranted = false;
+
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          const resM = await DeviceMotionEvent.requestPermission();
+          motionGranted = (resM === 'granted');
+        } else if ('DeviceMotionEvent' in window) {
+          motionGranted = true;
+        }
+      } catch (e) {
+        motionGranted = false;
+      }
+
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const resO = await DeviceOrientationEvent.requestPermission();
+          orientGranted = (resO === 'granted');
+        } else if ('DeviceOrientationEvent' in window) {
+          orientGranted = true;
+        }
+      } catch (e) {
+        orientGranted = false;
+      }
+
+      if (motionGranted) {
+        window.removeEventListener('devicemotion', handleDeviceMotion);
+        window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+      }
+      if (orientGranted) {
+        window.removeEventListener('deviceorientation', handleDeviceOrientation);
+        window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+      }
+
+      sensorEnabled = motionGranted || orientGranted;
+      return sensorEnabled;
+    }
+
+    function initFloatingNotes() {
+      const container = document.getElementById('bg-particles');
+      const notes = ['♪', '♫', '♩', '♬', '𝄞'];
+      for (let i = 0; i < 16; i++) {
+        const el = document.createElement('div');
+        el.className = 'floating-note text-2xl sm:text-4xl text-cyan-300 font-bold';
+        el.textContent = notes[i % notes.length];
+        el.style.left = `${(i * 6.5) % 96}%`;
+        el.style.animationDuration = `${11 + (i % 7) * 2.5}s`;
+        el.style.animationDelay = `-${(i * 1.7) % 12}s`;
+        container.appendChild(el);
+      }
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById('category-grid');
+      grid.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'cat-card rounded-2xl p-3 sm:p-3.5 text-left flex flex-col justify-between cursor-pointer';
+        btn.onclick = () => openReadyModal(cat);
+        btn.innerHTML = `
+          <div class="flex items-start justify-between gap-2 w-full">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-950/90 border border-cyan-400/30 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">
+              ${cat.icon}
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
+              ${cat.items.length} คำ
+            </span>
+          </div>
+          <div class="mt-2.5">
+            <div class="font-display font-bold text-sm sm:text-base text-white leading-snug">
+              ${cat.number}. ${cat.title}
+            </div>
+            <div class="text-[11px] text-indigo-200/80 line-clamp-1 mt-0.5">
+              ${cat.desc}
+            </div>
+          </div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectTime(sec) {
+      selectedTime = sec;
+      document.querySelectorAll('.time-pill').forEach(pill => {
+        if (parseInt(pill.dataset.time, 10) === sec) {
+          pill.classList.add('active');
+        } else {
+          pill.classList.remove('active');
+        }
+      });
+      sfxBeep(false);
+    }
+
+    function openReadyModal(cat) {
+      selectedCategory = cat;
+      document.getElementById('ready-cat-icon').textContent = cat.icon;
+      document.getElementById('ready-cat-title').textContent = `${cat.number}. ${cat.title}`;
+      document.getElementById('ready-time-label').textContent = `${selectedTime} วินาที`;
+      document.getElementById('modal-ready').classList.remove('hidden');
+    }
+
+    function closeReadyModal() {
+      document.getElementById('modal-ready').classList.add('hidden');
+    }
+
+    async function requestSensorsAndStart() {
+      getAudioCtx();
+      await requestAllMotionPermissions();
+
+      closeReadyModal();
+      startCountdownAndRound();
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startCountdownAndRound() {
+      correctWords = [];
+      passedWords = [];
+      remainingSeconds = selectedTime;
+      isRoundActive = false;
+      isTransitioning = false;
+      waitingNeutral = false;
+      deck = shuffleArray(selectedCategory.items);
+
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('feedback-overlay').classList.add('hidden');
+
+      document.getElementById('game-cat-name').textContent = `${selectedCategory.icon} ${selectedCategory.title}`;
+      document.getElementById('game-score-correct').textContent = '0';
+      document.getElementById('game-score-pass').textContent = '0';
+      updateTimerDisplay();
+
+      const cdOverlay = document.getElementById('countdown-overlay');
+      const cdNum = document.getElementById('countdown-number');
+      cdOverlay.classList.remove('hidden');
+
+      let count = 3;
+      cdNum.textContent = count;
+      sfxBeep(false);
+
+      const cdInterval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          cdNum.textContent = count;
+          sfxBeep(false);
+        } else {
+          clearInterval(cdInterval);
+          cdOverlay.classList.add('hidden');
+          sfxBeep(true);
+          beginActiveRound();
+        }
+      }, 750);
+    }
+
+    function beginActiveRound() {
+      isRoundActive = true;
+      loadNextCard();
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!isRoundActive) return;
+        remainingSeconds--;
+        updateTimerDisplay();
+
+        if (remainingSeconds <= 5 && remainingSeconds > 0) {
+          sfxBeep(false);
+        }
+
+        if (remainingSeconds <= 0) {
+          endRound();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(remainingSeconds / 60);
+      const secs = remainingSeconds % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const timerEl = document.getElementById('game-timer');
+      timerEl.textContent = formatted;
+      if (remainingSeconds <= 10) {
+        timerEl.classList.remove('text-amber-400');
+        timerEl.classList.add('text-rose-400', 'animate-pulse');
+      } else {
+        timerEl.classList.add('text-amber-400');
+        timerEl.classList.remove('text-rose-400', 'animate-pulse');
+      }
+    }
+
+    function loadNextCard() {
+      if (deck.length === 0) {
+        deck = shuffleArray(selectedCategory.items);
+      }
+      currentItem = deck.pop();
+
+      const badgeEl = document.getElementById('card-badge');
+      const visualEl = document.getElementById('card-visual');
+      const mainTextEl = document.getElementById('card-main-text');
+      const subTextEl = document.getElementById('card-sub-text');
+      const audioBtn = document.getElementById('btn-play-audio');
+
+      badgeEl.classList.add('hidden');
+      visualEl.classList.add('hidden');
+      visualEl.innerHTML = '';
+      subTextEl.classList.add('hidden');
+      audioBtn.classList.add('hidden');
+
+      if (selectedCategory.instructionBadge) {
+        badgeEl.textContent = selectedCategory.instructionBadge;
+        badgeEl.classList.remove('hidden');
+      }
+
+      if (currentItem.symbolType) {
+        visualEl.innerHTML = renderSymbolSVG(currentItem.symbolType);
+        visualEl.classList.remove('hidden');
+      }
+
+      if (selectedCategory.isPerson) {
+        const savedImg = customMedia.images[currentItem.text];
+        if (savedImg) {
+          visualEl.innerHTML = `
+            <div class="w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden border-3 border-amber-400 shadow-lg bg-slate-800">
+              <img src="${savedImg}" alt="${currentItem.text}" class="w-full h-full object-cover" />
+            </div>
+          `;
+        } else {
+          const initial = currentItem.text.replace(/^(พระบาทสมเด็จ|สมเด็จ|พระเจ้าบรมวงศ์เธอ|พลตรี|พระ|หลวง|ครู|จางวาง)\s*/g, '').charAt(0) || '♪';
+          visualEl.innerHTML = `
+            <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 border-2 border-white flex flex-col items-center justify-center shadow-lg">
+              <span class="font-display font-black text-2xl sm:text-4xl leading-none">${initial}</span>
+              <span class="text-[9px] sm:text-[10px] font-bold mt-0.5 opacity-80">บุคคลสำคัญ</span>
+            </div>
+          `;
+        }
+        visualEl.classList.remove('hidden');
+      }
+
+      mainTextEl.textContent = currentItem.text;
+      if (currentItem.text.length > 36) {
+        mainTextEl.className = 'font-display text-xl sm:text-3xl md:text-4xl font-black text-white leading-snug drop-shadow px-2';
+      } else if (currentItem.text.length > 20) {
+        mainTextEl.className = 'font-display text-2xl sm:text-4xl md:text-5xl font-black text-white leading-tight drop-shadow px-2';
+      } else {
+        mainTextEl.className = 'font-display text-4xl sm:text-6xl md:text-7xl font-black text-white leading-tight drop-shadow px-2';
+      }
+
+      if (currentItem.lyric) {
+        subTextEl.textContent = currentItem.lyric;
+        subTextEl.classList.remove('hidden');
+      }
+      if (currentItem.melody || customMedia.audio[currentItem.text]) {
+        document.getElementById('btn-play-audio-label').textContent = customMedia.audio[currentItem.text]
+          ? '🔊 เล่นไฟล์เสียงเพลง'
+          : '🔊 ฟังทำนองตัวอย่าง';
+        audioBtn.classList.remove('hidden');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. ANSWER HANDLING & FEEDBACK FLASH
+    // ---------------------------------------------------------
+    function handleAnswer(isCorrect) {
+      if (!isRoundActive || isTransitioning || !currentItem) return;
+      isTransitioning = true;
+
+      const overlay = document.getElementById('feedback-overlay');
+      const iconEl = document.getElementById('feedback-icon');
+      const titleEl = document.getElementById('feedback-title');
+      const wordEl = document.getElementById('feedback-word');
+
+      overlay.classList.remove('hidden', 'bg-emerald-500', 'bg-orange-500');
+
+      if (isCorrect) {
+        correctWords.push(currentItem.text);
+        document.getElementById('game-score-correct').textContent = correctWords.length;
+        overlay.classList.add('bg-emerald-500');
+        iconEl.textContent = '✅';
+        titleEl.textContent = 'ถูกต้อง! +1';
+        wordEl.textContent = currentItem.text;
+        sfxCorrect();
+      } else {
+        passedWords.push(currentItem.text);
+        document.getElementById('game-score-pass').textContent = passedWords.length;
+        overlay.classList.add('bg-orange-500');
+        iconEl.textContent = '⏭️';
+        titleEl.textContent = 'ข้าม!';
+        wordEl.textContent = currentItem.text;
+        sfxPass();
+      }
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        if (isRoundActive) {
+          loadNextCard();
+        }
+        isTransitioning = false;
+      }, 480);
+    }
+
+    // ---------------------------------------------------------
+    // 7. DUAL-AXIS + GRAVITY Z-AXIS TILT/FLIP SENSOR ENGINE
+    // ---------------------------------------------------------
+    function updateSensorStatusUI(stateLabel, zValText) {
+      const text = `เซนเซอร์พร้อม: ${stateLabel} | ${zValText}`;
+      const debugPill = document.getElementById('tilt-debug-pill');
+      const topBadge = document.getElementById('live-sensor-badge');
+      if (debugPill) debugPill.textContent = `📡 ${text}`;
+      if (topBadge) topBadge.textContent = `📡 ${text}`;
+    }
+
+    function handleDeviceMotion(event) {
+      const acc = event.accelerationIncludingGravity;
+      if (!acc || acc.z === null || acc.z === undefined) return;
+
+      sensorDataReceived = true;
+      const z = acc.z;
+
+      if (!isRoundActive) return;
+
+      const absZ = Math.abs(z);
+      let stateText = 'ตั้งตรง';
+      if (z > 6.8) stateText = 'คว่ำจอ (ถูก)';
+      else if (z < -6.8) stateText = 'หงายจอ (ข้าม)';
+      else if (waitingNeutral) stateText = 'กรุณาตั้งจอตรง...';
+
+      updateSensorStatusUI(stateText, `Z: ${z.toFixed(1)}`);
+
+      if (waitingNeutral) {
+        if (absZ < 4.5) {
+          waitingNeutral = false;
+        }
+        return;
+      }
+
+      if (isTransitioning) return;
+
+      if (z > 6.8) {
+        waitingNeutral = true;
+        handleAnswer(true);
+      } else if (z < -6.8) {
+        waitingNeutral = true;
+        handleAnswer(false);
+      }
+    }
+
+    function handleDeviceOrientation(event) {
+      if (event.beta === null || event.gamma === null) return;
+      if (sensorDataReceived) return;
+      if (!isRoundActive) return;
+
+      const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+        ? screen.orientation.angle
+        : (typeof window.orientation === 'number' ? window.orientation : 90);
+
+      const beta = event.beta;
+      const gamma = event.gamma;
+
+      let signedTilt = 0;
+      if (angle === 90) {
+        signedTilt = gamma > 0 ? (90 - gamma) : (-90 - gamma);
+      } else if (angle === 270 || angle === -90) {
+        signedTilt = gamma < 0 ? (90 + gamma) : (-90 + gamma);
+      } else {
+        signedTilt = 90 - beta;
+      }
+
+      const absTilt = Math.abs(signedTilt);
+      let stateText = 'ตั้งตรง';
+      if (signedTilt > 42) stateText = 'คว่ำจอ (ถูก)';
+      else if (signedTilt < -42) stateText = 'หงายจอ (ข้าม)';
+      else if (waitingNeutral) stateText = 'กรุณาตั้งจอตรง...';
+
+      updateSensorStatusUI(stateText, `มุมเอียง: ${Math.round(signedTilt)}°`);
+
+      if (waitingNeutral) {
+        if (absTilt < 24) {
+          waitingNeutral = false;
+        }
+        return;
+      }
+
+      if (isTransitioning) return;
+
+      if (signedTilt > 42) {
+        waitingNeutral = true;
+        handleAnswer(true);
+      } else if (signedTilt < -42) {
+        waitingNeutral = true;
+        handleAnswer(false);
+      }
+    }
+
+    function endRound() {
+      isRoundActive = false;
+      isTransitioning = false;
+      if (timerInterval) clearInterval(timerInterval);
+      if (activeAudioElement) activeAudioElement.pause();
+
+      sfxTimeUp();
+
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('feedback-overlay').classList.add('hidden');
+      document.getElementById('screen-summary').classList.remove('hidden');
+
+      document.getElementById('summary-cat-name').textContent = `${selectedCategory.icon} ${selectedCategory.title}`;
+      document.getElementById('summary-correct-count').textContent = correctWords.length;
+      document.getElementById('summary-pass-count').textContent = passedWords.length;
+      document.getElementById('list-correct-badge').textContent = `${correctWords.length} ข้อ`;
+      document.getElementById('list-pass-badge').textContent = `${passedWords.length} ข้อ`;
+
+      const correctListEl = document.getElementById('summary-correct-list');
+      const passListEl = document.getElementById('summary-pass-list');
+
+      correctListEl.innerHTML = correctWords.length
+        ? correctWords.map((w, i) => `<li class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-100 flex items-center gap-2"><span class="text-emerald-400 font-bold">${i + 1}.</span><span>${w}</span></li>`).join('')
+        : `<li class="text-emerald-300/60 text-center py-6">ยังไม่มีข้อที่ตอบถูกในรอบนี้</li>`;
+
+      passListEl.innerHTML = passedWords.length
+        ? passedWords.map((w, i) => `<li class="px-3 py-1.5 rounded-xl bg-orange-500/15 border border-orange-400/25 text-orange-100 flex items-center gap-2"><span class="text-orange-400 font-bold">${i + 1}.</span><span>${w}</span></li>`).join('')
+        : `<li class="text-orange-300/60 text-center py-6">สุดยอด! ไม่ได้ข้ามเลยสักข้อ</li>`;
+    }
+
+    function abortGame() {
+      isRoundActive = false;
+      if (timerInterval) clearInterval(timerInterval);
+      if (activeAudioElement) activeAudioElement.pause();
+      backToHome();
+    }
+
+    function playAgainSameCategory() {
+      if (!selectedCategory) return backToHome();
+      requestSensorsAndStart();
+    }
+
+    function backToHome() {
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // 8. HOW TO PLAY & MEDIA CUSTOMIZER MODALS
+    // ---------------------------------------------------------
+    function openHowToModal() {
+      document.getElementById('modal-howto').classList.remove('hidden');
+    }
+    function closeHowToModal() {
+      document.getElementById('modal-howto').classList.add('hidden');
+    }
+
+    let currentMediaTab = 'cat6';
+    function openMediaModal() {
+      document.getElementById('modal-media').classList.remove('hidden');
+      switchMediaTab('cat6');
+    }
+    function closeMediaModal() {
+      document.getElementById('modal-media').classList.add('hidden');
+    }
+
+    function switchMediaTab(tabId) {
+      currentMediaTab = tabId;
+      ['cat6', 'cat7', 'cat4'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (t === tabId) {
+          el.className = 'px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm';
+        } else {
+          el.className = 'px-3 py-1.5 rounded-xl bg-indigo-950 text-indigo-200 font-bold text-xs sm:text-sm';
+        }
+      });
+
+      const cat = CATEGORIES.find(c => c.id === tabId);
+      const container = document.getElementById('media-list-container');
+      const isAudio = (tabId === 'cat4');
+
+      container.innerHTML = cat.items.map((item, idx) => {
+        const hasMedia = isAudio ? !!customMedia.audio[item.text] : !!customMedia.images[item.text];
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-950/70 border border-indigo-400/25">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white truncate">${idx + 1}. ${item.text}</div>
+              <div class="text-[11px] ${hasMedia ? 'text-emerald-400' : 'text-indigo-300/70'}">
+                ${hasMedia ? (isAudio ? '✅ อัปโหลดไฟล์เสียงแล้ว' : '✅ อัปโหลดรูปภาพแล้ว') : (isAudio ? 'ใช้เสียงสังเคราะห์/ไม่มีไฟล์' : 'ใช้การ์ดอักษรย่อเริ่มต้น')}
+              </div>
+            </div>
+            <label class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-semibold cursor-pointer shrink-0">
+              ${isAudio ? 'อัปโหลดเสียง' : 'อัปโหลดรูป'}
+              <input type="file" accept="${isAudio ? 'audio/*' : 'image/*'}" class="hidden" onchange="handleMediaUpload(event, '${item.text.replace(/'/g, "\\'")}', ${isAudio})" />
+            </label>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleMediaUpload(event, itemName, isAudio) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById('media-storage-status');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        if (isAudio) {
+          customMedia.audio[itemName] = e.target.result;
+        } else {
+          customMedia.images[itemName] = e.target.result;
+        }
+        const ok = saveCustomMedia();
+        statusEl.textContent = ok
+          ? `บันทึกสื่อสำหรับ "${itemName}" เรียบร้อยแล้ว!`
+          : `บันทึกชั่วคราวในรอบนี้ (ไฟล์ใหญ่เกินพื้นที่เก็บถาวรของเบราว์เซอร์)`;
+        switchMediaTab(currentMediaTab);
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>
